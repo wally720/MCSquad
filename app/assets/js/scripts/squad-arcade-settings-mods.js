@@ -44,7 +44,6 @@
     let suppressNextBatch = false
     let frame = null
     let pendingMotion = false
-    let initialized = false
     let destroyed = false
 
     function addListener(target, type, listener){
@@ -479,7 +478,7 @@
         setupMotion()
         setupListeners()
         setupObservers()
-        initialized = enhance(true)
+        const initialized = enhance(true)
         if(initialized && liveRegion != null){
             liveRegion.textContent = 'Rack de equipamiento preparado.'
         }

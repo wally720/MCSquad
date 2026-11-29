@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Keep ESLint's existing Windows line-ending rule reproducible on every runner.
+*.js text eol=crlf

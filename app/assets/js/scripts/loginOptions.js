@@ -2,9 +2,11 @@ const loginOptionsCancelContainer = document.getElementById('loginOptionCancelCo
 const loginOptionMicrosoft = document.getElementById('loginOptionMicrosoft')
 const loginOptionsCancelButton = document.getElementById('loginOptionCancelButton')
 
+/* eslint-disable no-unassigned-vars -- These bindings are assigned by uibinder.js and settings.js in the same renderer. */
 let loginOptionsViewOnLoginSuccess
 let loginOptionsViewOnLoginCancel
 let loginOptionsViewOnCancel
+/* eslint-enable no-unassigned-vars */
 let loginOptionsViewCancelHandler
 
 function loginOptionsCancelEnabled(val){
