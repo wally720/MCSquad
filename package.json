@@ -1,10 +1,10 @@
 {
   "name": "mcsquadlauncher",
-  "version": "1.1.11",
+  "version": "1.1.12",
   "productName": "MCSquad Launcher",
   "description": "Launcher para todos los proyectos MCSquad",
   "author": "Wallyenteras",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "homepage": "https://github.com/wally720/MCSquad",
   "bugs": {
     "url": "https://github.com/wally720/MCSquad/issues"
