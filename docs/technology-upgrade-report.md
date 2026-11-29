@@ -1,6 +1,6 @@
 # Modernización tecnológica del MCSquad Launcher
 
-**Estado: pendiente de validación funcional y multiplataforma.** La rama local `feature/technology-upgrade` conserva la versión de aplicación **1.1.10**, el identificador, los nombres de producto y artefactos, las rutas de datos y los formatos NSIS, DMG y AppImage. El launcher desempaquetado para Windows x64 abre y alcanza la pantalla principal con la distribución de Firebase. No se creó un tag, no se publicó una release, no se hizo push y no se fusionó con `master`. No se añadió firma, SignPath, AppX, MSIX ni Microsoft Store.
+**Estado: pendiente de validación funcional y multiplataforma.** La rama local `feature/technology-upgrade` conserva la versión de aplicación **1.1.10**, el identificador, los nombres de producto y artefactos, las rutas de datos y los formatos NSIS, DMG y AppImage. En macOS el mínimo pasa a **macOS 13 Ventura**; se mantienen Intel y Apple Silicon. El launcher desempaquetado para Windows x64 abre y alcanza la pantalla principal con la distribución de Firebase. No se creó un tag, no se publicó una release, no se hizo push y no se fusionó con `master`. No se añadió firma, SignPath, AppX, MSIX ni Microsoft Store.
 
 ## 1. Línea base
 
@@ -28,7 +28,7 @@ Consulta: 29 de noviembre de 2026. Las versiones iniciales de paquetes son las r
 |---|---:|---:|---|
 | Node de compilación | 22.x declarado | 26.13.1 LTS | **26.13.1**, fijado en `.nvmrc`. Independiente del Node embebido de Electron. |
 | npm | 12.2.1 local; no fijado por el repositorio | 12.2.3 | **12.2.3**, fijado en manifiesto y CI; solo se aprueba el script de `electron-winstaller@5.4.0`. |
-| Electron | 39.2.7 | 45.5.0 | **43.8.13**, parche más reciente de la última línea que conserva macOS 12 (Monterey). La línea 44+ exige Ventura e igualmente dejó de soportar el escritorio Unity. |
+| Electron | 39.2.7 | 45.5.0 | **45.5.0**. Se acepta abandonar macOS 12 Monterey para adoptar la estable más reciente; se mantienen los DMG Intel y Apple Silicon. Electron 44 también retiró el soporte oficial del escritorio Unity en Linux. |
 | Electron Remote | 2.1.3 | 2.1.4 | **2.1.4**; peer compatible. No se cambió la arquitectura IPC. |
 | Electron Builder | 26.4.0 | 26.18.1 | **26.18.1**; actualiza herramientas de empaquetado y evita el problema inicial de extracción en las pruebas intermedias. |
 | Electron Updater | 6.7.3 | 6.8.12 | **6.8.12**; se conservan proveedor, canal y lógica de comparación de versiones. |
@@ -59,14 +59,14 @@ El lock pasa de 477 a 432 entradas no raíz. Se revisaron el árbol resuelto, lo
 ## 3. Secuencia e incompatibilidades
 
 1. **Toolchain y empaquetado:** Node LTS/npm, aprobación por versión para los scripts que todavía existían, Builder y Updater. Se distribuyó el cambio junto porque el empaquetador original ya fallaba en este equipo.
-2. **Electron y Remote:** se probó 45.5.0 con paquete y arranque, y luego se fijó 43.8.13 para conservar Monterey. Se retiró la autorización de postinstall de Electron cuando dejó de ser necesaria.
+2. **Electron y Remote:** se probó 45.5.0 con paquete y arranque. Se evaluó 43.8.13 para mantener Monterey, pero se descartó esa restricción tras la confirmación del usuario. Se retiró la autorización de postinstall de Electron cuando dejó de ser necesaria.
 3. **Runtime:** se agruparon los cambios de plantilla, parser y visualización; Helios quedó sin cambios. `npm test` prueba el motor EJS que resuelve realmente el adaptador y la API ZIP consumida por el launcher, sin framework adicional.
 4. **ESLint y transitivas:** reglas nuevas identificaron inicializaciones que nunca se leían y bindings entre etiquetas `script` que no se pueden resolver analizando un archivo aislado. Solo se corrigieron esos casos; no se ajustó la lógica de autenticación, descargas ni pantallas.
 5. **CI:** instalación y versión de npm reproducibles, lint y tests en la matriz. Una compilación de rama usa `--publish never`; la ruta ya existente para tags `v*` quedó separada, y solo ese paso recibe `GH_TOKEN`. No se ejecutó la ruta de publicación.
 
 ## 4. Pruebas
 
-**Windows final: PASS para la generación de NSIS, blockmap y metadatos.** Se generaron `MCSquad-Launcher-setup-1.1.10.exe`, su `.blockmap` y `latest.yml`. Se comprobó SHA-512 y tamaño (130 731 820 bytes); el blockmap v2 se pudo decodificar (6 213 bloques). El `app-update.yml` empaquetado conserva GitHub, propietario `wally720`, repositorio `MCSquad` y caché `mcsquadlauncher-updater`. Dos intentos intermedios fallaron con `spawn UNKNOWN` al ejecutar el generador de desinstalador: eventos 3033/3077 de Code Integrity. La compilación final pasó sin cambiar la política del host.
+**Windows final: PASS para la generación de NSIS, blockmap y metadatos.** Se generaron `MCSquad-Launcher-setup-1.1.10.exe`, su `.blockmap` y `latest.yml`. Se comprobó SHA-512 y tamaño (139 464 394 bytes); el blockmap v2 se pudo decodificar (6 654 bloques). El `app-update.yml` empaquetado conserva GitHub, propietario `wally720`, repositorio `MCSquad` y caché `mcsquadlauncher-updater`. Dos intentos intermedios fallaron con `spawn UNKNOWN` al ejecutar el generador de desinstalador: eventos 3033/3077 de Code Integrity. La compilación final pasó sin cambiar la política del host.
 
 | Prueba final | Estado | Evidencia o límite |
 |---|---|---|
@@ -95,7 +95,7 @@ El lock pasa de 477 a 432 entradas no raíz. Se revisaron el árbol resuelto, lo
 - Las alertas de Electron 39, Adm-Zip, TOML, utilidades de actualización, `tar`, `js-yaml` y `ws` dejaron de aparecer en la auditoría. Ejemplos: [tar](https://github.com/advisories/GHSA-34x7-hfp2-rc4v), [TOML](https://github.com/advisories/GHSA-82x6-q7mm-w9cf), [ws](https://github.com/advisories/GHSA-96hv-2xvq-fx4p).
 - El aviso restante es [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) de `minimatch`, con cinco entradas derivadas de Builder. `app-builder-lib` usa v10 y `@electron/universal` usa v9; la remediación requiere v11.0.1 o posterior. No se forzó una versión fuera de rango en el empaquetado macOS ni se aceptó el downgrade de Builder que sugiere npm. Revisar cuando lo incorpore upstream o se pueda ensayar en ambos macOS.
 - Riesgos preexistentes: renderer con Node/Remote y sin aislamiento de contexto, Got 11 sin soporte y varios paquetes de tooling deprecados (p. ej. glob 7, rimraf 2, boolean). No se rediseñaron IPC, almacenamiento de credenciales ni la seguridad de Electron.
-- macOS: la configuración histórica genera **solo DMG**. [Electron Builder v26](https://www.electron.build/v26/docs/mac/) documenta los requisitos de ZIP y firma para el actualizador nativo; no se añadieron como parte de esta tarea. Linux AppImage incorpora su mapa en el artefacto. Electron 43 tiene una ventana de soporte más corta que 45: revisar su [calendario oficial](https://www.electronjs.org/docs/latest/tutorial/electron-timelines) antes de cualquier release.
+- macOS: la configuración histórica genera **solo DMG**. [Electron Builder v26](https://www.electron.build/v26/docs/mac/) documenta los requisitos de ZIP y firma para el actualizador nativo; no se añadieron como parte de esta tarea. Linux AppImage incorpora su mapa en el artefacto. Con Electron 45 se requiere Ventura o posterior. Revisar el [calendario oficial de Electron](https://www.electronjs.org/docs/latest/tutorial/electron-timelines) antes de cualquier release.
 
 ## 6. Compilar y revertir
 
