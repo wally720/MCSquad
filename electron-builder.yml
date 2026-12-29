@@ -12,6 +12,8 @@ files:
   - '!.codegraph/**/*'
   - '!.atl/**/*'
   - '!test/**/*'
+  - '!app/assets/images/backgrounds/!(0.jpg|1.jpg|2.jpg)'
+  - '!app/assets/images/backgrounds/*/**/*'
   - '!excluir'
   - '!**/*.map'
   # skinview3d imports these at runtime; dependency examples are excluded by default.
