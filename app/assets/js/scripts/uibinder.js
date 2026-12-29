@@ -8,7 +8,8 @@ const { Type }      = require('helios-distribution-types')
 
 const AuthManager   = require('./assets/js/authmanager')
 const ConfigManager = require('./assets/js/configmanager')
-const { DistroAPI } = require('./assets/js/distromanager')
+const { DistroAPI, REMOTE_DISTRO_URL } = require('./assets/js/distromanager')
+const { backgrounds } = require('./assets/js/backgrounds')
 
 let rscShouldLoad = false
 let fatalStartupError = false
@@ -26,6 +27,87 @@ const VIEWS = {
 // The currently shown view container.
 let currentView
 
+let backgroundsInitialized = false
+let syncBackgrounds
+let backgroundSyncQueued = false
+let startupAuthFinished = false
+let landingVisible = false
+
+function showStartupBackground(){
+    if(backgroundsInitialized){
+        return
+    }
+    backgroundsInitialized = true
+
+    let playlist = []
+    try {
+        const { urls, sync } = backgrounds(ConfigManager.getLauncherDirectory(), REMOTE_DISTRO_URL)
+        playlist = [...urls]
+        syncBackgrounds = sync
+    } catch(error) {
+        console.warn('Cannot initialize launcher backgrounds', error)
+    }
+
+    let fallback = [0, 1, 2].map(i => `assets/images/backgrounds/${i}.jpg`)
+        .filter(url => !playlist.includes(url))
+    if(!playlist.length){
+        playlist = fallback
+        fallback = []
+    }
+
+    let index = Math.floor(Math.random() * playlist.length)
+    function showBackground(){
+        if(!playlist.length){
+            return
+        }
+        const url = playlist[index]
+        const image = new Image()
+        image.onload = () => {
+            document.body.style.backgroundImage = `url("${url}")`
+        }
+        image.onerror = () => {
+            playlist.splice(index, 1)
+            if(!playlist.length){
+                playlist = fallback
+                fallback = []
+                if(!playlist.length){
+                    document.body.style.backgroundImage = ''
+                }
+            }
+            index = index < playlist.length ? index : 0
+            showBackground()
+        }
+        image.src = url
+    }
+
+    showBackground()
+}
+
+function queueBackgroundSync(){
+    if(backgroundSyncQueued || !syncBackgrounds || !startupAuthFinished || !landingVisible || fatalStartupError){
+        return
+    }
+    backgroundSyncQueued = true
+    window.requestIdleCallback(async () => {
+        if(!landingVisible || fatalStartupError){
+            backgroundSyncQueued = false
+            return
+        }
+        try {
+            await syncBackgrounds()
+        } catch(error) {
+            console.warn('Cannot sync launcher backgrounds', error)
+        }
+    })
+}
+
+function onViewShown(view){
+    if(view === VIEWS.landing && currentView === view){
+        landingVisible = true
+        queueBackgroundSync()
+    }
+}
+
 /**
  * Switch launcher views.
  * 
@@ -40,10 +122,12 @@ let currentView
  */
 function switchView(current, next, currentFadeTime = 500, nextFadeTime = 500, onCurrentFade = () => {}, onNextFade = () => {}){
     currentView = next
+    landingVisible = false
     $(`${current}`).fadeOut(currentFadeTime, async () => {
         await onCurrentFade()
         $(`${next}`).fadeIn(nextFadeTime, async () => {
             await onNextFade()
+            onViewShown(next)
         })
     })
 }
@@ -121,16 +205,19 @@ async function showMainUI(data){
             return
         }
         document.getElementById('frameBar').style.backgroundColor = 'rgba(0, 0, 0, 0.5)'
-        document.body.style.backgroundImage = `url('assets/images/backgrounds/${document.body.getAttribute('bkid')}.jpg')`
         $('#main').show()
 
         const isLoggedIn = Object.keys(ConfigManager.getAuthAccounts()).length > 0
 
         // If this is enabled in a development environment we'll get ratelimited.
         // The relaunch frequency is usually far too high.
-        if(!isDev && isLoggedIn){
-            validateSelectedAccount()
-        }
+        const startupAuth = !isDev && isLoggedIn ? validateSelectedAccount() : Promise.resolve()
+        startupAuth.catch(error => {
+            console.warn('Cannot validate the startup account', error)
+        }).then(() => {
+            startupAuthFinished = true
+            queueBackgroundSync()
+        })
 
         const intro = window.squadArcadeIntro
         if(intro != null){
@@ -141,7 +228,7 @@ async function showMainUI(data){
                 prepareLoginOptionsForStartup()
             }
             currentView = startupView
-            $(startupView).fadeIn(1000)
+            $(startupView).fadeIn(1000, () => onViewShown(startupView))
             setTimeout(() => {
                 hideStartupSurface(500)
             }, 250)
@@ -462,6 +549,7 @@ function setSelectedAccount(uuid){
 document.addEventListener('readystatechange', async () => {
 
     if (document.readyState === 'interactive' || document.readyState === 'complete'){
+        showStartupBackground()
         showIntroForStartup()
         if(rscShouldLoad){
             rscShouldLoad = false
